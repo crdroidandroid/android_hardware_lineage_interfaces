@@ -31,7 +31,9 @@ PictureAdjustment::PictureAdjustment(std::shared_ptr<SDMController> controller)
     // The display backend may not report PA ranges yet during early boot.
     for (int i = 0; !isReady(); i++) {
         if (i == kReadyRetries) {
-            LOG(FATAL) << "PictureAdjustment backend not ready, exiting.";
+            // Keep serving; calls report unsupported until the backend is ready.
+            LOG(ERROR) << "PictureAdjustment backend not ready, continuing without it.";
+            break;
         }
         LOG(WARNING) << "PictureAdjustment backend not ready, retrying.";
         std::this_thread::sleep_for(kReadyRetryDelay);
