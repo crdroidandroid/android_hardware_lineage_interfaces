@@ -10,6 +10,9 @@
 
 #include <android-base/logging.h>
 
+#include <chrono>
+#include <thread>
+
 namespace aidl {
 namespace vendor {
 namespace lineage {
@@ -18,10 +21,20 @@ namespace sdm {
 
 using ::android::OK;
 
+namespace {
+constexpr int kReadyRetries = 10;
+constexpr auto kReadyRetryDelay = std::chrono::milliseconds(500);
+}  // anonymous namespace
+
 PictureAdjustment::PictureAdjustment(std::shared_ptr<SDMController> controller)
     : controller_(controller) {
-    if (!isReady()) {
-        LOG(FATAL) << "PictureAdjustment backend not ready, exiting.";
+    // The display backend may not report PA ranges yet during early boot.
+    for (int i = 0; !isReady(); i++) {
+        if (i == kReadyRetries) {
+            LOG(FATAL) << "PictureAdjustment backend not ready, exiting.";
+        }
+        LOG(WARNING) << "PictureAdjustment backend not ready, retrying.";
+        std::this_thread::sleep_for(kReadyRetryDelay);
     }
 }
 
